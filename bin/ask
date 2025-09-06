@@ -1,0 +1,22 @@
+#!/usr/bin/bash
+
+USER_PROMPT=$*
+
+# System prompt to instruct concise responses
+SYSTEM_PROMPT="You are a concise assistant. Provide direct, brief answers without unnecessary elaboration. Get straight to the point. Avoid lengthy explanations unless specifically asked. For simple questions, a single word or sentence is often sufficient."
+
+# Combine system and user prompts
+FULL_PROMPT="$SYSTEM_PROMPT
+
+User question: $USER_PROMPT"
+
+# Method 1: Use --output-last-message to get only the final answer
+# This is the cleanest approach - writes answer to temp file then outputs it
+TEMP_FILE=$(mktemp)
+codex exec --output-last-message "$TEMP_FILE" --skip-git-repo-check "$FULL_PROMPT" > /dev/null 2>&1
+cat "$TEMP_FILE"
+rm -f "$TEMP_FILE"
+
+# Method 2 (alternative): Use JSON output and parse with jq
+# Uncomment below to use this method instead
+# codex exec --json --skip-git-repo-check "$PROMPT" 2>/dev/null | jq -r 'select(.msg.type == "agent_message") | .msg.message'

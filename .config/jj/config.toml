@@ -1,0 +1,11 @@
+#:schema https://jj-vcs.github.io/jj/latest/config-schema.json
+
+[user]
+name = "Theo Felippe"
+email = "git@theocodes.com"
+
+[ui]
+default-command = "log"
+
+[aliases]
+e = ["edit"]

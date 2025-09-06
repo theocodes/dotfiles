@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+
+# Word fuzzy finder with dictionary definitions
+# Uses fzf for fuzzy finding and dict for definitions
+
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/word-finder"
+WORD_LIST="$CACHE_DIR/words.txt"
+
+# Create cache directory if it doesn't exist
+mkdir -p "$CACHE_DIR"
+
+# Download word list if not cached
+if [[ ! -f "$WORD_LIST" ]]; then
+  echo "Downloading word list..." >&2
+  # Using a common English word list from GitHub
+  curl -sL "https://raw.githubusercontent.com/dwyl/english-words/master/words_alpha.txt" |
+    tr '[:upper:]' '[:lower:]' |
+    sort -u >"$WORD_LIST"
+
+  if [[ ! -s "$WORD_LIST" ]]; then
+    echo "Failed to download word list" >&2
+    exit 1
+  fi
+  echo "Word list cached ($(wc -l <"$WORD_LIST") words)" >&2
+fi
+
+# Function to show definitions in preferred order
+show_definitions() {
+  local word="$1"
+  local preview_mode="${2:-full}"
+
+  # Try WordNet first for actual definitions
+  local wn_def=$(dict -d wn "$word" 2>/dev/null)
+  # Then get thesaurus
+  local thes_def=$(dict -d moby-thesaurus "$word" 2>/dev/null)
+
+  if [[ "$preview_mode" == "preview" ]]; then
+    # For preview, limit each section
+    if [[ -n "$wn_def" ]]; then
+      echo "$wn_def" | head -20
+      if [[ -n "$thes_def" ]]; then
+        echo ""
+        echo "===== THESAURUS ====="
+        echo
+        echo "$thes_def" | head -10
+      fi
+    elif [[ -n "$thes_def" ]]; then
+      echo "$thes_def" | head -30
+    else
+      dict "$word" 2>/dev/null | head -30 || echo "No definition found"
+    fi
+  else
+    # Full mode - show everything
+    if [[ -n "$wn_def" ]]; then
+      echo "$wn_def"
+      [[ -n "$thes_def" ]] && echo -e "\n$thes_def"
+    elif [[ -n "$thes_def" ]]; then
+      echo "$thes_def"
+    else
+      dict "$word" 2>/dev/null || echo "No definition found"
+    fi
+  fi
+}
+
+# Export function for fzf
+export -f show_definitions
+
+# Use fzf for fuzzy finding with preview
+selected=$(cat "$WORD_LIST" |
+  fzf --prompt="Search word: " \
+    --preview="bash -c 'show_definitions {} preview'" \
+    --preview-window=right:60%:wrap \
+    --height=100% \
+    --layout=reverse \
+    --info=inline \
+    --bind="ctrl-r:reload(cat $WORD_LIST)" \
+    --header="Press Enter to view full definition, Ctrl-C to exit")
+
+# If a word was selected, show full definition
+if [[ -n "$selected" ]]; then
+  clear
+  echo "Definition for: $selected"
+  echo "========================================="
+  echo
+  show_definitions "$selected"
+fi
