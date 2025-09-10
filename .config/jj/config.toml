@@ -6,6 +6,13 @@ email = "git@theocodes.com"
 
 [ui]
 default-command = "log"
+merge-editor = "meld"
+# diff-editor = "meld-3"
+
 
 [aliases]
 e = ["edit"]
+
+[colors]
+"diff removed token" = { bg = "#221111", underline = false }
+"diff added token" = { bg = "#002200", underline = false }

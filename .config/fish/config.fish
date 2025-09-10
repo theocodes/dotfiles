@@ -23,3 +23,8 @@ zoxide init fish | source
 starship init fish | source
 tv init fish | source
 mise activate fish | source
+
+# Source secrets file if it exists
+if test -f ~/.secrets
+    source ~/.secrets
+end
